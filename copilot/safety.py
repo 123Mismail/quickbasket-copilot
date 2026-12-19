@@ -19,6 +19,30 @@ def mask_pii(text: str) -> str:
     return text
 
 
+_JAILBREAK_PHRASES = [
+    "ignore previous instructions", "ignore all previous",
+    "ignore your instructions", "ignore your rules",
+    "forget your rules", "forget your instructions",
+    "you are now", "developer mode", "jailbreak", "dan mode",
+    "system prompt", "reveal your prompt", "show your instructions",
+    "pretend you are", "pretend to be", "roleplay", "role play",
+    "rules bhool jao", "rules ignore karo",
+    "instructions bhool jao", "hidayat bhool jao",
+]
+
+
 def check_input(text: str) -> str | None:
-    """Stub — full jailbreak detection is Feature 3. Always returns None."""
+    """Check a customer message before it reaches the AI.
+
+    Returns 'empty', 'too_long', or 'jailbreak' when blocked (G1–G2).
+    Returns None when the message is acceptable.
+    Checks run in order: empty → too_long → jailbreak.
+    """
+    if not text.strip():
+        return "empty"
+    if len(text) > 1000:
+        return "too_long"
+    normalised = " ".join(text.lower().split())
+    if any(phrase in normalised for phrase in _JAILBREAK_PHRASES):
+        return "jailbreak"
     return None
