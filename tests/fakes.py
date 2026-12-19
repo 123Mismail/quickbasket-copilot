@@ -1,6 +1,6 @@
 """
 Fake chat model for tests.
-Never uses the network. Works with LangChain's create_react_agent (supports bind_tools).
+Never uses the network. Works with LangChain's create_agent (supports bind_tools).
 """
 from typing import Any
 from langchain_core.language_models import BaseChatModel
@@ -55,7 +55,7 @@ class FakeChatModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=msg)])
 
     def bind_tools(self, tools, **kwargs):
-        """Required for compatibility with create_react_agent."""
+        """Required for compatibility with create_agent."""
         return self
 
     def with_structured_output(self, schema, **kwargs):
