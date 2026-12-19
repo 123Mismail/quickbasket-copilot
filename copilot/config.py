@@ -6,7 +6,7 @@ from langchain_core.rate_limiters import InMemoryRateLimiter
 
 def get_model():
     """Return the configured Gemini chat model with retries and rate limiting."""
-    load_dotenv()
+    load_dotenv(override=True)
     api_key   = os.getenv("GOOGLE_API_KEY")
     model_str = os.getenv("MODEL")
     rpm       = int(os.getenv("REQUESTS_PER_MINUTE", "6"))
