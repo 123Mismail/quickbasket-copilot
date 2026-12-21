@@ -12,4 +12,8 @@ __pycache__/
 # Logs from running the copilot
 logs/
 
+# Phase 2: generated at runtime, never on GitHub
+db/
+qdrant_data/
+
 .DS_Store

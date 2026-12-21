@@ -1,4 +1,5 @@
 import os
+import sys
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.rate_limiters import InMemoryRateLimiter
@@ -37,8 +38,44 @@ def store_today() -> str:
     return today
 
 
+def get_embeddings():
+    """Return the configured embedding model (P3).
+
+    Uses GoogleGenerativeAIEmbeddings with EMBEDDING_MODEL and EMBEDDING_DIM.
+    Do NOT set task_type — LangChain marks pages/queries correctly internally.
+    """
+    load_dotenv()
+    from langchain_google_genai import GoogleGenerativeAIEmbeddings
+    model = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
+    dim   = int(os.getenv("EMBEDDING_DIM", "768"))
+    return GoogleGenerativeAIEmbeddings(
+        model=model,
+        output_dimensionality=dim,
+        google_api_key=os.getenv("GOOGLE_API_KEY"),
+    )
+
+
+def get_vector_client():
+    """Return a QdrantClient — cloud when QDRANT_URL is set, local folder otherwise (P3)."""
+    load_dotenv()
+    from qdrant_client import QdrantClient
+    url = os.getenv("QDRANT_URL", "").strip()
+    if url:
+        return QdrantClient(url=url, api_key=os.getenv("QDRANT_API_KEY"))
+    return QdrantClient(path=os.getenv("QDRANT_PATH", "qdrant_data"))
+
+
 if __name__ == "__main__":
-    # S5: smoke-test — makes one real call and prints the reply
-    model = get_model()
-    reply = model.invoke("Reply in one sentence: what is 2 + 2?")
-    print(reply.content)
+    if len(sys.argv) > 1 and sys.argv[1] == "rag":
+        # P3c: check embeddings + Qdrant
+        emb    = get_embeddings()
+        client = get_vector_client()
+        sample = emb.embed_query("test")
+        print(f"Embedding length: {len(sample)}")
+        client.get_collections()   # raises if Qdrant is unreachable
+        print("Qdrant OK")
+    else:
+        # S5: smoke-test — makes one real call and prints the reply
+        model = get_model()
+        reply = model.invoke("Reply in one sentence: what is 2 + 2?")
+        print(reply.content)
