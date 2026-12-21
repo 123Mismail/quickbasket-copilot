@@ -89,3 +89,17 @@ class _StructuredWrapper:
         idx = self._model._state["n"] % len(self._model.responses)
         self._model._state["n"] += 1
         return self._model.responses[idx]
+
+
+# ── Phase 2 fake helpers ──────────────────────────────────────────────────────
+
+def fake_embeddings():
+    """Return DeterministicFakeEmbedding(size=64) — offline, same vector for same text (P4a)."""
+    from langchain_core.embeddings.fake import DeterministicFakeEmbedding
+    return DeterministicFakeEmbedding(size=64)
+
+
+def memory_qdrant():
+    """Return an in-memory QdrantClient — no disk, no network (P4b)."""
+    from qdrant_client import QdrantClient
+    return QdrantClient(":memory:")
