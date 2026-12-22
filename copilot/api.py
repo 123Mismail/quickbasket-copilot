@@ -65,20 +65,8 @@ def create_app(
     if store is None:
         store = Store("data")
     if desk is None:
-        # TicketDesk is built in Feature 6 — use a minimal stub until then
-        try:
-            from copilot.tickets import TicketDesk
-            desk = TicketDesk(os.getenv("DB_PATH", ":memory:"))
-        except ImportError:
-            class _DeskStub:
-                def create(self, customer_id, reason, summary, **kwargs):
-                    return {"ok": True, "ticket_id": "T-0001",
-                            "status": "open", "existing": False}
-                def for_customer(self, customer_id):
-                    return []
-                def get(self, ticket_id):
-                    return None
-            desk = _DeskStub()
+        from copilot.tickets import TicketDesk
+        desk = TicketDesk(os.getenv("DB_PATH", ":memory:"))
     if search is None:
         from copilot.config import get_embeddings, get_vector_client
         from copilot.knowledge import HelpSearch
@@ -197,6 +185,21 @@ def create_app(
 
         _msg_times.setdefault(cid, []).append(time.time())
 
+        # T4/T5: detect handover BEFORE the agent runs
+        from copilot.tickets import detect_handover, REASONS
+        pre_ticket = None
+        reason = detect_handover(body.message)
+        if reason:
+            t = desk.create(customer_id=cid, reason=reason,
+                            summary=body.message[:200])
+            if t.get("ok"):
+                pre_ticket = {"ticket_id": t["ticket_id"], "status": t["status"]}
+                log_event(log_path, "ticket_created", customer_id=cid,
+                          ticket_id=t["ticket_id"], reason=reason,
+                          priority=REASONS[reason])    # T12
+                log_event(log_path, "escalated", customer_id=cid,
+                          reason=reason, ticket_id=t["ticket_id"])  # T12
+
         # A11: never crash — wrap agent call in try/except
         try:
             result = chat_once(agent, cid, body.chat_id, body.message)
@@ -207,6 +210,16 @@ def create_app(
                 "sources": [],
                 "ticket":  None,
             }
+
+        # T9: if pre-agent ticket was created and agent didn't create one, merge it
+        if pre_ticket and not result.get("ticket"):
+            result["ticket"] = pre_ticket
+            result["reply"] = (
+                result.get("reply", "") +
+                f"\n\nYour request has been escalated. "
+                f"Ticket {pre_ticket['ticket_id']} (status: {pre_ticket['status']}). "
+                "Our team replies within 24 hours."
+            )
 
         return {"chat_id": body.chat_id, **result}
 

@@ -3,6 +3,7 @@ Store — data access layer. No AI, no network.
 """
 import json
 import re
+import sqlite3
 from pathlib import Path
 from datetime import date
 
@@ -43,7 +44,12 @@ def normalize_order_id(text: str) -> str | None:
 
 
 class Store:
-    def __init__(self, data_dir: str = "data", today: str | None = None):
+    def __init__(
+        self,
+        data_dir: str = "data",
+        today: str | None = None,
+        db_path: str | None = None,
+    ):
         data_path = Path(data_dir)
 
         with open(data_path / "orders.json", encoding="utf-8") as f:
@@ -64,6 +70,49 @@ class Store:
         self._refunds: dict = {}          # key: "QB-XXXX:SKU"
         self._ticket_counter: int = 0
         self._refund_counter: int = 0
+
+        # X3: when db_path is provided, persist refunds in SQLite
+        self._db_path = db_path
+        self._db_conn: sqlite3.Connection | None = None
+        if db_path:
+            self._init_refunds_db()
+
+    # ── SQLite persistence (X3) ──────────────────────────────────────────────
+
+    def _init_refunds_db(self) -> None:
+        """Connect to SQLite, create refunds table, load existing refunds into dict."""
+        Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
+        self._db_conn = sqlite3.connect(self._db_path, check_same_thread=False)
+        self._db_conn.execute("""
+            CREATE TABLE IF NOT EXISTS refunds (
+                key       TEXT PRIMARY KEY,
+                refund_id TEXT NOT NULL,
+                order_id  TEXT NOT NULL,
+                sku       TEXT NOT NULL,
+                reason    TEXT NOT NULL,
+                amount    INTEGER NOT NULL
+            )
+        """)
+        self._db_conn.commit()
+        # Restore in-memory dict from SQLite (R13 check uses the dict)
+        rows = self._db_conn.execute("SELECT * FROM refunds").fetchall()
+        for row in rows:
+            key, refund_id, order_id, sku, reason, amount = row
+            self._refunds[key] = {
+                "refund_id": refund_id,
+                "order_id":  order_id,
+                "sku":       sku,
+                "reason":    reason,
+                "amount":    amount,
+            }
+        # Restore counter from existing records
+        if self._refunds:
+            nums = [
+                int(r["refund_id"].split("-")[1])
+                for r in self._refunds.values()
+                if r["refund_id"].startswith("RF-")
+            ]
+            self._refund_counter = max(nums) if nums else 0
 
     # ── Public tools ────────────────────────────────────────────────────────
 
@@ -185,14 +234,25 @@ class Store:
 
         self._refund_counter += 1
         ref_id = f"RF-{self._refund_counter:04d}"
-        key = f"{oid}:{sku_upper}"
-        self._refunds[key] = {
+        key    = f"{oid}:{sku_upper}"
+        record = {
             "refund_id": ref_id,
             "order_id":  oid,
             "sku":       sku_upper,
             "reason":    norm_reason,
             "amount":    result["amount"],
         }
+        self._refunds[key] = record
+
+        # X3: persist to SQLite when db_path is set
+        if self._db_conn is not None:
+            self._db_conn.execute(
+                "INSERT OR REPLACE INTO refunds "
+                "(key, refund_id, order_id, sku, reason, amount) VALUES (?,?,?,?,?,?)",
+                (key, ref_id, oid, sku_upper, norm_reason, result["amount"]),
+            )
+            self._db_conn.commit()
+
         return {"ok": True, "refund_id": ref_id, "amount": result["amount"]}
 
     def create_ticket(self, summary: str, category: str, priority: str,

@@ -26,6 +26,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from copilot.store import Store, normalize_order_id
 from copilot.logs import log_event
 from copilot.safety import mask_pii, check_input
+from copilot.tickets import REASONS, _higher
 
 
 # ── Login helpers ─────────────────────────────────────────────────────────────
@@ -229,15 +230,28 @@ def build_customer_agent(
                                "message": paid.get("error", "Refund failed.")})
 
         # Over Rs 1,000 → create a refund review ticket for staff (T8)
+        ref_summary  = f"Refund request: {sku} from {norm}"
+        ref_category = "refund"
+        ref_priority = REASONS["refund_review"]   # "high"
+        try:
+            from copilot.triage import triage_message
+            t = triage_message(ref_summary, model)
+            ref_category = t.category
+            ref_priority = _higher(ref_priority, t.priority)
+        except Exception:
+            pass
+
         ticket = desk.create(
             customer_id=cid,
             reason="refund_review",
-            summary=f"Refund request: {sku} from {norm}",
+            summary=ref_summary,
+            category=ref_category,
+            priority=ref_priority,
             order_id=norm,
             refund={"sku": sku, "amount": amount, "refund_reason": reason},
         )
         log_event(log_path, "refund_ticket", customer_id=cid,
-                  ticket_id=ticket["ticket_id"], amount=amount)
+                  ticket_id=ticket["ticket_id"], amount=amount)   # T12
         return json.dumps({"result": "ticket",
                            "ticket_id": ticket["ticket_id"],
                            "status":    ticket["status"],
@@ -250,17 +264,31 @@ def build_customer_agent(
         reason: not_found | asked_for_human | safety | legal
         order_id is optional — only provide it if the ticket relates to a specific order.
         """
-        cid    = runtime.context.customer_id
+        cid = runtime.context.customer_id
+
+        # T6: triage before desk.create() — if fails, use defaults (never lost)
+        category = "other"
+        priority = REASONS.get(reason, "normal")
+        try:
+            from copilot.triage import triage_message
+            t = triage_message(summary, model)
+            category = t.category
+            priority = _higher(priority, t.priority)
+        except Exception:
+            pass
+
         result = desk.create(
             customer_id=cid,
             reason=reason,
             summary=summary,
+            category=category,
+            priority=priority,
             order_id=order_id or None,
         )
-        if result.get("ok"):
+        if result.get("ok") and not result.get("existing"):
             log_event(log_path, "ticket_created", customer_id=cid,
                       ticket_id=result["ticket_id"], reason=reason,
-                      priority=result.get("priority", "normal"))
+                      priority=priority)   # T12
         return json.dumps(result)
 
     @tool
