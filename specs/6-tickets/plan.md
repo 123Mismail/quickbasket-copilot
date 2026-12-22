@@ -150,6 +150,10 @@ def detect_handover(text: str) -> str | None:
 ```python
 class TicketDesk:
     def __init__(self, db_path=":memory:"):
+        # Create parent folder before connecting — sqlite3 never creates directories
+        # e.g. DB_PATH=db/quickbasket.db requires db/ to exist first
+        if db_path != ":memory:":
+            Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL;")
@@ -419,6 +423,7 @@ Created:   2026-12-22T10:00:00+00:00
 - **`closed` status is final** — `set_status` must reject any transition from `closed`. Test this explicitly.
 - **staff commands need a real DB_PATH** — When `DB_PATH` is not set in `.env`, staff commands use `:memory:` which loses data on exit. Document this clearly but do not crash.
 - **`_higher` and `REASONS` imported in `customer_agent.py`** — These are defined in `tickets.py`. Add `from copilot.tickets import REASONS, _higher` at the top of `customer_agent.py` when wiring triage. Do not redefine them.
+- **SQLite parent folder missing** — `sqlite3.connect("db/quickbasket.db")` raises `OperationalError` if the `db/` folder does not exist. SQLite never creates parent directories. Always call `Path(db_path).parent.mkdir(parents=True, exist_ok=True)` before connecting — applies to both `TicketDesk` and `store.py`.
 
 ---
 
