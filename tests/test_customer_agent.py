@@ -5,7 +5,7 @@ All tests are offline:
   - FakeChatModel  — scripted replies, no Gemini call
   - DeskStub       — minimal desk, no SQLite (TicketDesk comes in Feature 6)
   - FakeSearch     — scripted search results, no Qdrant call
-  - Store("data")  — real store, reads local JSON files
+  - Store("data", today="2026-12-21")  — real store, reads local JSON files
   - TestClient     — in-process FastAPI test client, no network
 
 Customer reference (from data/customers.json):
@@ -70,7 +70,7 @@ def _make_client(model, search=None, max_messages: int = 20, tmp_path=None):
     return TestClient(
         create_app(
             model=model,
-            store=Store("data"),
+            store=Store("data", today="2026-12-21"),
             desk=DeskStub(),
             search=search or FakeSearchNotFound(),
             customers=CUSTOMERS,
@@ -254,7 +254,7 @@ def test_A6_two_customers_same_chat_id_get_separate_threads():
     saver = InMemorySaver()
     agent = build_customer_agent(
         model=FakeChatModel(responses=["Hello"] * 4),
-        store=Store("data"),
+        store=Store("data", today="2026-12-21"),
         desk=DeskStub(),
         search=FakeSearchNotFound(),
         customers=CUSTOMERS,
@@ -293,7 +293,7 @@ def test_A7_other_customer_order_returns_not_found():
             tool_call("get_order", {"order_id": "QB-1002"}),   # calls the tool
             "I could not find that order.",                     # final reply
         ]),
-        store=Store("data"),
+        store=Store("data", today="2026-12-21"),
         desk=DeskStub(),
         search=FakeSearchNotFound(),
         customers=CUSTOMERS,
