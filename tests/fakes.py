@@ -103,3 +103,16 @@ def memory_qdrant():
     """Return an in-memory QdrantClient — no disk, no network (P4b)."""
     from qdrant_client import QdrantClient
     return QdrantClient(":memory:")
+
+
+class DeskStub:
+    """Minimal desk for Feature 5 tests. Replaced by real TicketDesk in Feature 6."""
+
+    def create(self, customer_id, reason, summary, **kwargs):
+        return {"ok": True, "ticket_id": "T-0001", "status": "open", "existing": False}
+
+    def for_customer(self, customer_id):
+        return []
+
+    def get(self, ticket_id):
+        return None
