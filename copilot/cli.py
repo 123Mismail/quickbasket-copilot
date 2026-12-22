@@ -2,14 +2,16 @@
 CLI entry point for QuickBasket Copilot.
 
 Subcommands:
-  chat          Start an interactive support chat session.
-  logs          Print a summary of the log file.
-  logs --last N Print the last N log lines in readable form.
+  chat            Start an interactive support chat session.
+  logs            Print a summary of the log file.
+  logs --last N   Print the last N log lines in readable form.
+  rebuild-index   Rebuild the Qdrant help center index.
 
 Usage:
   uv run python -m copilot.cli chat
   uv run python -m copilot.cli logs
   uv run python -m copilot.cli logs --last 20
+  uv run python -m copilot.cli rebuild-index
 """
 import json
 import sys
@@ -96,6 +98,21 @@ def _cmd_logs(args):
             print(f"  {key:<22} {value}")
 
 
+def _cmd_rebuild_index():
+    import os
+    from copilot.config import get_embeddings, get_vector_client
+    from copilot.knowledge import build_index
+
+    print("Loading embeddings and Qdrant client...")
+    embeddings = get_embeddings()
+    client     = get_vector_client()
+    collection = os.getenv("QDRANT_COLLECTION", "quickbasket_help")
+
+    print("Building index...")
+    result = build_index(client, embeddings, collection)
+    print(f"Done. Indexed {result['pages']} pages, {result['chunks']} chunks.")
+
+
 def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"):
@@ -107,8 +124,10 @@ def main():
         _cmd_chat()
     elif cmd == "logs":
         _cmd_logs(args[1:])
+    elif cmd == "rebuild-index":
+        _cmd_rebuild_index()
     else:
-        print(f"Unknown subcommand: {cmd!r}. Use 'chat' or 'logs'.", file=sys.stderr)
+        print(f"Unknown subcommand: {cmd!r}. Use 'chat', 'logs', or 'rebuild-index'.", file=sys.stderr)
         sys.exit(1)
 
 

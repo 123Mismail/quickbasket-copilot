@@ -43,15 +43,16 @@ def get_embeddings():
 
     Uses GoogleGenerativeAIEmbeddings with EMBEDDING_MODEL and EMBEDDING_DIM.
     Do NOT set task_type — LangChain marks pages/queries correctly internally.
+    Key is read from the environment after load_dotenv — not passed explicitly,
+    because langchain-google-genai v4.x picks it up from GOOGLE_API_KEY directly.
     """
-    load_dotenv()
+    load_dotenv(override=True)
     from langchain_google_genai import GoogleGenerativeAIEmbeddings
-    model = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
+    model = os.getenv("EMBEDDING_MODEL", "models/gemini-embedding-001")
     dim   = int(os.getenv("EMBEDDING_DIM", "768"))
     return GoogleGenerativeAIEmbeddings(
         model=model,
         output_dimensionality=dim,
-        google_api_key=os.getenv("GOOGLE_API_KEY"),
     )
 
 
