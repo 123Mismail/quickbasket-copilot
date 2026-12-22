@@ -16,6 +16,8 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
+from pathlib import Path
+
 from copilot.safety import mask_pii
 
 
@@ -142,6 +144,9 @@ class TicketDesk:
 
     def __init__(self, db_path: str = ":memory:") -> None:
         self._db_path = db_path
+        # Create parent folder if needed (e.g. db/quickbasket.db)
+        if db_path != ":memory:":
+            Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self._conn    = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL;")
