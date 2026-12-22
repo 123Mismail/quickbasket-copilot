@@ -18,8 +18,13 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput]       = useState("");
   const [loading, setLoading]   = useState(false);
-  const [chatId, setChatId]     = useState(() => crypto.randomUUID());
+  const [chatId, setChatId]     = useState("");   // empty on server, UUID on client
   const bottomRef               = useRef<HTMLDivElement>(null);
+
+  // Generate chatId only on the client to avoid SSR hydration mismatch
+  useEffect(() => {
+    setChatId(crypto.randomUUID());
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
