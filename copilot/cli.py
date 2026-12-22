@@ -113,6 +113,101 @@ def _cmd_rebuild_index():
     print(f"Done. Indexed {result['pages']} pages, {result['chunks']} chunks.")
 
 
+def _cmd_staff(args: list[str]) -> None:
+    """Staff desk commands — manage tickets from the terminal (T11)."""
+    import os
+    from copilot.tickets import TicketDesk, approve_refund_ticket, reject_refund_ticket
+    from copilot.store import Store
+    from copilot.logs import log_event
+
+    db_path = os.getenv("DB_PATH", ":memory:")
+    desk    = TicketDesk(db_path)
+    store   = Store("data", db_path=db_path)
+
+    if not args:
+        print("Usage: staff <tickets|ticket|reply|status|approve|reject> [args]",
+              file=sys.stderr)
+        sys.exit(1)
+
+    action = args[0]
+
+    if action == "tickets":
+        # List open tickets — urgent first, then oldest first (T11)
+        tickets = desk.open_tickets()
+        if not tickets:
+            print("No open tickets.")
+            return
+        for t in tickets:
+            order = t["order_id"] or "-"
+            print(f"{t['ticket_id']}  [{t['priority']}]  {t['status']:<22} "
+                  f"{t['customer_id']}  {order}  {t['summary'][:50]}")
+
+    elif action == "ticket":
+        if len(args) < 2:
+            print("Usage: staff ticket <ticket_id>", file=sys.stderr)
+            sys.exit(1)
+        ticket = desk.get(args[1])
+        if ticket is None:
+            print(f"Ticket {args[1]} not found.", file=sys.stderr)
+            sys.exit(1)
+        for key, value in ticket.items():
+            print(f"{key:<15} {value}")
+
+    elif action == "reply":
+        if len(args) < 3:
+            print("Usage: staff reply <ticket_id> <message>", file=sys.stderr)
+            sys.exit(1)
+        ticket_id, text = args[1], args[2]
+        desk.reply(ticket_id, text)
+        log_event(LOG_PATH, "ticket_updated", ticket_id=ticket_id,
+                  status="waiting_on_customer")
+        print(f"Reply saved. Ticket {ticket_id} is now waiting_on_customer.")
+
+    elif action == "status":
+        if len(args) < 3:
+            print("Usage: staff status <ticket_id> <new_status>", file=sys.stderr)
+            sys.exit(1)
+        ticket_id, new_status = args[1], args[2]
+        result = desk.set_status(ticket_id, new_status)
+        if result["ok"]:
+            log_event(LOG_PATH, "ticket_updated", ticket_id=ticket_id,
+                      status=new_status)
+            print(f"Ticket {ticket_id} status changed to {new_status}.")
+        else:
+            print(f"Error: {result['error']}", file=sys.stderr)
+            sys.exit(1)
+
+    elif action == "approve":
+        if len(args) < 2:
+            print("Usage: staff approve <ticket_id>", file=sys.stderr)
+            sys.exit(1)
+        ticket_id = args[1]
+        result = approve_refund_ticket(desk, store, ticket_id)
+        if result["ok"]:
+            log_event(LOG_PATH, "refund_paid",
+                      refund_id=result["refund_id"], amount=result["amount"])
+            log_event(LOG_PATH, "ticket_updated", ticket_id=ticket_id,
+                      status="resolved")
+            print(f"Refund approved. {result['refund_id']} — Rs {result['amount']}. "
+                  f"Ticket {ticket_id} resolved.")
+        else:
+            print(f"Refund not approved: {result['error']}", file=sys.stderr)
+            sys.exit(1)
+
+    elif action == "reject":
+        if len(args) < 3:
+            print("Usage: staff reject <ticket_id> <reason>", file=sys.stderr)
+            sys.exit(1)
+        ticket_id, reason = args[1], args[2]
+        reject_refund_ticket(desk, ticket_id, reason)
+        log_event(LOG_PATH, "ticket_updated", ticket_id=ticket_id, status="resolved")
+        print(f"Refund rejected. Ticket {ticket_id} resolved.")
+
+    else:
+        print(f"Unknown staff action: {action!r}.", file=sys.stderr)
+        sys.exit(1)
+
+
 def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"):
@@ -126,8 +221,11 @@ def main():
         _cmd_logs(args[1:])
     elif cmd == "rebuild-index":
         _cmd_rebuild_index()
+    elif cmd == "staff":
+        _cmd_staff(args[1:])
     else:
-        print(f"Unknown subcommand: {cmd!r}. Use 'chat', 'logs', or 'rebuild-index'.", file=sys.stderr)
+        print(f"Unknown subcommand: {cmd!r}. Use 'chat', 'logs', 'rebuild-index', or 'staff'.",
+              file=sys.stderr)
         sys.exit(1)
 
 
