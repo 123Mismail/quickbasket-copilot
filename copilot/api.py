@@ -65,12 +65,20 @@ def create_app(
     if store is None:
         store = Store("data")
     if desk is None:
-        # TicketDesk is built in Feature 6; use ":memory:" until then
+        # TicketDesk is built in Feature 6 — use a minimal stub until then
         try:
             from copilot.tickets import TicketDesk
             desk = TicketDesk(os.getenv("DB_PATH", ":memory:"))
         except ImportError:
-            desk = None
+            class _DeskStub:
+                def create(self, customer_id, reason, summary, **kwargs):
+                    return {"ok": True, "ticket_id": "T-0001",
+                            "status": "open", "existing": False}
+                def for_customer(self, customer_id):
+                    return []
+                def get(self, ticket_id):
+                    return None
+            desk = _DeskStub()
     if search is None:
         from copilot.config import get_embeddings, get_vector_client
         from copilot.knowledge import HelpSearch
