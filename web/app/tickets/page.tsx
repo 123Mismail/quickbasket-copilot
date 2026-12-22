@@ -4,19 +4,19 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getTickets, Ticket } from "@/lib/api";
 
-const STATUS_COLOURS: Record<string, string> = {
-  open:                 "bg-blue-100 text-blue-800",
-  in_progress:          "bg-yellow-100 text-yellow-800",
-  waiting_on_customer:  "bg-purple-100 text-purple-800",
-  resolved:             "bg-green-100 text-green-800",
-  closed:               "bg-gray-100 text-gray-600",
+const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
+  open:                { bg: "#FEF3C7", color: "#92400E", label: "Open" },
+  in_progress:         { bg: "#DBEAFE", color: "#1E40AF", label: "In progress" },
+  waiting_on_customer: { bg: "#EDE9FE", color: "#5B21B6", label: "Waiting" },
+  resolved:            { bg: "#D1FAE5", color: "#065F46", label: "Resolved" },
+  closed:              { bg: "#F3F4F6", color: "#6B7280", label: "Closed" },
 };
 
 export default function TicketsPage() {
-  const { token }                   = useAuth();
-  const [tickets, setTickets]       = useState<Ticket[]>([]);
-  const [loading, setLoading]       = useState(true);
-  const [error, setError]           = useState("");
+  const { token }                    = useAuth();
+  const [tickets, setTickets]        = useState<Ticket[]>([]);
+  const [loading, setLoading]        = useState(true);
+  const [error, setError]            = useState("");
 
   useEffect(() => {
     if (!token) return;
@@ -29,65 +29,159 @@ export default function TicketsPage() {
   }, [token]);
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold text-gray-900">My Tickets</h1>
-        <a href="/chat" className="text-sm text-blue-600 hover:underline">
-          ← Back to chat
-        </a>
-      </div>
+    <div style={{ display: "flex", height: "100vh", background: "var(--canvas)", overflow: "hidden" }}>
 
-      {/* Loading */}
-      {loading && (
-        <p className="text-sm text-gray-500">Loading tickets…</p>
-      )}
+      {/* Sidebar */}
+      <aside style={{
+        width: "240px", flexShrink: 0,
+        background: "var(--surface)",
+        borderRight: "1px solid var(--border)",
+        display: "flex", flexDirection: "column",
+        padding: "16px 12px",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "24px", padding: "0 4px" }}>
+          <div style={{
+            width: "32px", height: "32px", borderRadius: "8px",
+            background: "var(--accent)", flexShrink: 0,
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}>
+            <span style={{ color: "#fff", fontSize: "16px" }}>⚡</span>
+          </div>
+          <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--text)" }}>QuickBasket</span>
+        </div>
 
-      {/* Error */}
-      {error && (
-        <p className="text-sm text-red-600">{error}</p>
-      )}
+        <nav style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+          <a href="/chat" style={{
+            display: "flex", alignItems: "center", gap: "8px",
+            padding: "8px 10px", borderRadius: "8px",
+            fontSize: "13px", color: "var(--muted)",
+            textDecoration: "none",
+          }}>
+            <span>💬</span> Chat
+          </a>
+          <a href="/tickets" style={{
+            display: "flex", alignItems: "center", gap: "8px",
+            padding: "8px 10px", borderRadius: "8px",
+            fontSize: "13px", color: "var(--text)",
+            background: "var(--paper)", textDecoration: "none",
+            fontWeight: 500,
+          }}>
+            <span>🎫</span> My Tickets
+          </a>
+        </nav>
+      </aside>
 
-      {/* Empty state (W5a) */}
-      {!loading && !error && tickets.length === 0 && (
-        <p className="text-sm text-gray-500">No tickets yet.</p>
-      )}
+      {/* Main */}
+      <main style={{ flex: 1, overflowY: "auto", padding: "40px 32px" }}>
+        <div style={{ maxWidth: "680px", margin: "0 auto" }}>
 
-      {/* Ticket list (W5a, W5b) */}
-      {tickets.length > 0 && (
-        <ul className="space-y-4">
-          {tickets.map((t) => (
-            <li
-              key={t.ticket_id}
-              className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-mono text-sm font-semibold text-gray-900">
-                  {t.ticket_id}
-                </span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium
-                  ${STATUS_COLOURS[t.status] ?? "bg-gray-100 text-gray-600"}`}>
-                  {t.status.replace(/_/g, " ")}
-                </span>
-              </div>
+          {/* Header */}
+          <div style={{ marginBottom: "28px" }}>
+            <h1 style={{ fontSize: "22px", fontWeight: 600, color: "var(--text)", margin: "0 0 4px" }}>
+              My Tickets
+            </h1>
+            <p style={{ fontSize: "13px", color: "var(--muted)", margin: 0 }}>
+              Your support requests and their current status
+            </p>
+          </div>
 
-              <p className="text-sm text-gray-700">{t.summary}</p>
+          {loading && (
+            <p style={{ fontSize: "14px", color: "var(--muted)" }}>Loading…</p>
+          )}
 
-              {t.order_id && (
-                <p className="mt-1 text-xs text-gray-500">Order: {t.order_id}</p>
-              )}
+          {error && (
+            <p style={{ fontSize: "14px", color: "#c0392b" }}>{error}</p>
+          )}
 
-              {/* Staff reply (W5b) */}
-              {t.staff_reply && (
-                <div className="mt-2 rounded bg-green-50 border border-green-200 px-3 py-2">
-                  <p className="text-xs font-medium text-green-700 mb-0.5">Staff reply</p>
-                  <p className="text-sm text-green-900">{t.staff_reply}</p>
+          {!loading && !error && tickets.length === 0 && (
+            <div style={{
+              textAlign: "center", padding: "60px 24px",
+              background: "var(--paper)", border: "1px solid var(--border)",
+              borderRadius: "16px",
+            }}>
+              <div style={{ fontSize: "36px", marginBottom: "12px" }}>🎫</div>
+              <p style={{ fontSize: "15px", fontWeight: 500, color: "var(--text)", margin: "0 0 6px" }}>
+                No tickets yet
+              </p>
+              <p style={{ fontSize: "13px", color: "var(--muted)", margin: "0 0 20px" }}>
+                Your support tickets will appear here.
+              </p>
+              <a href="/chat" style={{
+                display: "inline-block", padding: "8px 20px",
+                background: "var(--accent)", color: "#fff",
+                borderRadius: "10px", fontSize: "13px", fontWeight: 500,
+                textDecoration: "none",
+              }}>
+                Start a chat
+              </a>
+            </div>
+          )}
+
+          {/* Ticket list */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            {tickets.map((t) => {
+              const st = STATUS_STYLE[t.status] ?? STATUS_STYLE["closed"];
+              return (
+                <div key={t.ticket_id} style={{
+                  background: "var(--paper)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "14px", padding: "18px 20px",
+                }}>
+                  {/* Top row */}
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
+                    <span style={{ fontFamily: "monospace", fontSize: "12px", fontWeight: 600, color: "var(--muted)" }}>
+                      {t.ticket_id}
+                    </span>
+                    <span style={{
+                      padding: "3px 10px", borderRadius: "20px",
+                      fontSize: "11px", fontWeight: 500,
+                      background: st.bg, color: st.color,
+                    }}>
+                      {st.label}
+                    </span>
+                  </div>
+
+                  {/* Summary */}
+                  <p style={{ fontSize: "14px", color: "var(--text)", margin: "0 0 6px", lineHeight: 1.5 }}>
+                    {t.summary}
+                  </p>
+
+                  {t.order_id && (
+                    <p style={{ fontSize: "12px", color: "var(--muted)", margin: "0 0 6px" }}>
+                      Order: {t.order_id}
+                    </p>
+                  )}
+
+                  {/* Staff reply */}
+                  {t.staff_reply && (
+                    <div style={{
+                      marginTop: "12px", padding: "10px 14px",
+                      background: "var(--accent-2)", borderRadius: "10px",
+                    }}>
+                      <p style={{ fontSize: "11px", fontWeight: 600, color: "var(--accent)", margin: "0 0 4px" }}>
+                        Staff reply
+                      </p>
+                      <p style={{ fontSize: "13px", color: "var(--text)", margin: 0, lineHeight: 1.5 }}>
+                        {t.staff_reply}
+                      </p>
+                    </div>
+                  )}
                 </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+              );
+            })}
+          </div>
+
+          {/* Back link */}
+          <div style={{ marginTop: "24px" }}>
+            <a href="/chat" style={{
+              fontSize: "13px", color: "var(--muted)",
+              textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px",
+            }}>
+              ← Back to chat
+            </a>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

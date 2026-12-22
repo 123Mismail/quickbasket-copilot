@@ -34,7 +34,7 @@ it("W1a — shows customer ID and last 4 digits input fields", () => {
   render(<LoginPage />);
   expect(screen.getByPlaceholderText(/C-101/i)).toBeInTheDocument();
   expect(screen.getByPlaceholderText(/4567/i)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /log in/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /log in/i })).toBeInTheDocument(); // aria-label="Log in"
 });
 
 // ── W1b: error shown on failure ───────────────────────────────────────────

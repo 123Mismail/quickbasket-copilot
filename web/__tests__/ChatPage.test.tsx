@@ -45,7 +45,7 @@ it("W2a — shows user message in conversation after sending", async () => {
 
   render(<ChatPage />);
 
-  fireEvent.change(screen.getByPlaceholderText(/type a message/i), {
+  fireEvent.change(screen.getByPlaceholderText(/type a message/i) as HTMLTextAreaElement, {
     target: { value: "hello" },
   });
   fireEvent.click(screen.getByRole("button", { name: /send/i }));
@@ -66,7 +66,7 @@ it("W2c — shows typing indicator while waiting for reply", async () => {
 
   render(<ChatPage />);
 
-  fireEvent.change(screen.getByPlaceholderText(/type a message/i), {
+  fireEvent.change(screen.getByPlaceholderText(/type a message/i) as HTMLTextAreaElement, {
     target: { value: "hello" },
   });
   fireEvent.click(screen.getByRole("button", { name: /send/i }));
@@ -90,7 +90,7 @@ it("W3 — shows sources under the assistant reply", async () => {
 
   render(<ChatPage />);
 
-  fireEvent.change(screen.getByPlaceholderText(/type a message/i), {
+  fireEvent.change(screen.getByPlaceholderText(/type a message/i) as HTMLTextAreaElement, {
     target: { value: "refund?" },
   });
   fireEvent.click(screen.getByRole("button", { name: /send/i }));
@@ -114,7 +114,7 @@ it("W4 — shows ticket number and status when ticket is created", async () => {
 
   render(<ChatPage />);
 
-  fireEvent.change(screen.getByPlaceholderText(/type a message/i), {
+  fireEvent.change(screen.getByPlaceholderText(/type a message/i) as HTMLTextAreaElement, {
     target: { value: "I got a shock" },
   });
   fireEvent.click(screen.getByRole("button", { name: /send/i }));
@@ -157,16 +157,16 @@ it("W7a — New chat button clears the conversation", async () => {
 
   render(<ChatPage />);
 
-  fireEvent.change(screen.getByPlaceholderText(/type a message/i), {
+  fireEvent.change(screen.getByPlaceholderText(/type a message/i) as HTMLTextAreaElement, {
     target: { value: "hi" },
   });
   fireEvent.click(screen.getByRole("button", { name: /send/i }));
 
-  await waitFor(() => screen.getByText("Hello!"));
+  expect(await screen.findByText(/Hello!/i)).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: /new chat/i }));
 
-  expect(screen.queryByText("Hello!")).not.toBeInTheDocument();
+  expect(screen.queryByText(/Hello!/i)).not.toBeInTheDocument();
 });
 
 // ── W7b: log out button ───────────────────────────────────────────────────

@@ -29,65 +29,111 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900">QuickBasket</h1>
-          <p className="mt-1 text-sm text-gray-500">Sign in to chat with support</p>
+    <main style={{
+      minHeight: "100vh",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      background: "var(--canvas)",
+      padding: "24px",
+    }}>
+      <div style={{ width: "100%", maxWidth: "360px" }}>
+
+        {/* Logo area */}
+        <div style={{ textAlign: "center", marginBottom: "40px" }}>
+          <div style={{
+            width: "48px", height: "48px",
+            background: "var(--accent)", borderRadius: "12px",
+            display: "inline-flex", alignItems: "center", justifyContent: "center",
+            marginBottom: "16px",
+          }}>
+            <span style={{ color: "#fff", fontSize: "22px" }}>⚡</span>
+          </div>
+          <h1 style={{ fontSize: "22px", fontWeight: 600, color: "var(--text)", margin: 0 }}>
+            QuickBasket
+          </h1>
+          <p style={{ fontSize: "14px", color: "var(--muted)", marginTop: "6px" }}>
+            Sign in to chat with support
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="customerId" className="block text-sm font-medium text-gray-700">
-              Customer ID
-            </label>
-            <input
-              id="customerId"
-              type="text"
-              placeholder="C-101"
-              value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-              required
+        {/* Card */}
+        <div style={{
+          background: "var(--paper)",
+          border: "1px solid var(--border)",
+          borderRadius: "16px",
+          padding: "28px",
+        }}>
+          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+
+            <div>
+              <label style={{ display: "block", fontSize: "13px", fontWeight: 500, color: "var(--text)", marginBottom: "6px" }}>
+                Customer ID
+              </label>
+              <input
+                type="text"
+                placeholder="C-101"
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+                required
+                disabled={loading}
+                style={{
+                  width: "100%", padding: "10px 12px",
+                  fontSize: "14px", color: "var(--text)",
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "10px", outline: "none",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "13px", fontWeight: 500, color: "var(--text)", marginBottom: "6px" }}>
+                Last 4 digits of phone
+              </label>
+              <input
+                type="text"
+                placeholder="4567"
+                maxLength={4}
+                value={last4}
+                onChange={(e) => setLast4(e.target.value)}
+                required
+                disabled={loading}
+                style={{
+                  width: "100%", padding: "10px 12px",
+                  fontSize: "14px", color: "var(--text)",
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "10px", outline: "none",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            {error && (
+              <p style={{ fontSize: "13px", color: "#c0392b", margin: 0 }}>{error}</p>
+            )}
+
+            <button
+              type="submit"
+              aria-label="Log in"
               disabled={loading}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm
-                         focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500
-                         disabled:bg-gray-100"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="last4" className="block text-sm font-medium text-gray-700">
-              Last 4 digits of phone
-            </label>
-            <input
-              id="last4"
-              type="text"
-              placeholder="4567"
-              maxLength={4}
-              value={last4}
-              onChange={(e) => setLast4(e.target.value)}
-              required
-              disabled={loading}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm
-                         focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500
-                         disabled:bg-gray-100"
-            />
-          </div>
-
-          {error && (
-            <p className="text-sm text-red-600">{error}</p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white
-                       hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500
-                       disabled:bg-blue-300"
-          >
-            {loading ? "Logging in…" : "Log in"}
-          </button>
-        </form>
+              style={{
+                width: "100%", padding: "11px",
+                fontSize: "14px", fontWeight: 500,
+                color: "#fff",
+                background: loading ? "var(--accent-2)" : "var(--accent)",
+                border: "none", borderRadius: "10px",
+                cursor: loading ? "not-allowed" : "pointer",
+                marginTop: "4px",
+                transition: "background 0.15s",
+              }}
+            >
+              {loading ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+        </div>
       </div>
     </main>
   );
