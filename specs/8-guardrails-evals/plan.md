@@ -32,7 +32,9 @@ Build order: G15 → G16 → tests for G13/G14/G15/G16/G17/G18 → eval script �
 | `evals/run_phase2.py` | New | Runs E1, E2, E3 and writes `evals/results_phase2.md` |
 | `evals/results_phase2.md` | New (generated) | Scores and first 200 chars of each reply — written by `run_phase2.py` |
 
-No changes to `copilot/knowledge.py`, `copilot/customer_agent.py`, `copilot/tickets.py`, `copilot/store.py`, or `web/`.
+No changes to `copilot/knowledge.py`, `copilot/tickets.py`, `copilot/store.py`, or `web/`.
+
+> **E2 fix:** If the live eval run shows E2 < 9/10 because the agent answers from loosely-related search content instead of saying "not found", strengthen rules 2 and 5 of `_build_system_prompt()` in `copilot/customer_agent.py` (spec A5 updated to cover this). No other changes to that file.
 
 ---
 
