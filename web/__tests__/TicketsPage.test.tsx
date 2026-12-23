@@ -9,8 +9,9 @@ jest.mock("@/lib/api", () => ({
   getTickets: jest.fn(),
 }));
 
+const mockReplace = jest.fn();
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), replace: mockReplace }),
 }));
 
 jest.mock("@/context/AuthContext", () => ({

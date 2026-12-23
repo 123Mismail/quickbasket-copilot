@@ -31,7 +31,7 @@ any API keys in the page.
 | W4 | When a ticket is created, the chat shows its number and status |
 | W6 | A "Talk to a person" button sends a message that triggers the `asked_for_human` handover |
 | W7a | A "New chat" button starts a fresh conversation (new chat ID, history cleared from screen) |
-| W7b | A "Log out" button calls the logout endpoint, clears the session token and returns to the login screen |
+| W7b | A "Log out" button calls the logout endpoint, clears the session token, clears chat history and chat ID from the screen, and returns to the login screen — so the next customer who logs in starts with a completely fresh chat |
 
 ---
 

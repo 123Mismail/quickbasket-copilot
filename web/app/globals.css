@@ -32,3 +32,23 @@ body {
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Responsive sidebar — hidden on phones */
+.sidebar { display: flex; }
+@media (max-width: 639px) {
+  .sidebar { display: none; }
+}
+
+/* Mobile top bar — shown only on phones */
+.mobile-topbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+@media (max-width: 639px) {
+  .mobile-topbar { display: flex; }
+}

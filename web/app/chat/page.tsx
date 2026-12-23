@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { sendMessage, logout } from "@/lib/api";
 
@@ -54,6 +55,12 @@ export default function ChatPage() {
 
   async function handleLogout() {
     if (token) { try { await logout(token); } catch { /* ignore */ } }
+    // Reset chat state before navigating — Next.js router cache keeps this
+    // component alive in memory, so without this the next customer would see
+    // the previous customer's messages and inherit their chatId.
+    setMessages([]);
+    setInput("");
+    setChatId(crypto.randomUUID());
     clearAuth();
     router.push("/");
   }
@@ -62,11 +69,11 @@ export default function ChatPage() {
     <div style={{ display: "flex", height: "100vh", background: "var(--canvas)", overflow: "hidden" }}>
 
       {/* ── Sidebar ───────────────────────────────────────────────── */}
-      <aside style={{
+      <aside className="sidebar" style={{
         width: "240px", flexShrink: 0,
         background: "var(--surface)",
         borderRight: "1px solid var(--border)",
-        display: "flex", flexDirection: "column",
+        flexDirection: "column",
         padding: "16px 12px",
       }}>
         {/* Logo */}
@@ -99,7 +106,7 @@ export default function ChatPage() {
 
         {/* Nav links */}
         <nav style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <a href="/chat" style={{
+          <Link href="/chat" style={{
             display: "flex", alignItems: "center", gap: "8px",
             padding: "8px 10px", borderRadius: "8px",
             fontSize: "13px", color: "var(--text)",
@@ -107,15 +114,15 @@ export default function ChatPage() {
             fontWeight: 500,
           }}>
             <span>💬</span> Chat
-          </a>
-          <a href="/tickets" style={{
+          </Link>
+          <Link href="/tickets" style={{
             display: "flex", alignItems: "center", gap: "8px",
             padding: "8px 10px", borderRadius: "8px",
             fontSize: "13px", color: "var(--muted)",
             textDecoration: "none", transition: "background 0.1s",
           }}>
             <span>🎫</span> My Tickets
-          </a>
+          </Link>
         </nav>
 
         {/* Spacer */}
@@ -156,6 +163,24 @@ export default function ChatPage() {
 
       {/* ── Main chat area ────────────────────────────────────────── */}
       <main style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+
+        {/* Mobile top bar */}
+        <div className="mobile-topbar">
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{
+              width: "26px", height: "26px", borderRadius: "6px",
+              background: "var(--accent)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "13px",
+            }}>⚡</div>
+            <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text)" }}>QuickBasket</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <Link href="/tickets" style={{ fontSize: "13px", color: "var(--muted)", textDecoration: "none" }}>Tickets</Link>
+            <button onClick={handleNewChat} aria-label="New chat" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", fontSize: "16px", padding: "2px" }}>✏️</button>
+            <button onClick={handleLogout} aria-label="Log out" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", fontSize: "16px", padding: "2px" }}>↩</button>
+          </div>
+        </div>
 
         {/* Messages */}
         <div style={{

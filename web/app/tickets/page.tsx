@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { getTickets, Ticket } from "@/lib/api";
+import { getTickets, logout, Ticket } from "@/lib/api";
 
 const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
   open:                { bg: "#FEF3C7", color: "#92400E", label: "Open" },
@@ -13,19 +15,31 @@ const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }>
 };
 
 export default function TicketsPage() {
-  const { token }                    = useAuth();
+  const { token, name, clearAuth }   = useAuth();
+  const router                       = useRouter();
   const [tickets, setTickets]        = useState<Ticket[]>([]);
   const [loading, setLoading]        = useState(true);
   const [error, setError]            = useState("");
 
+  async function handleLogout() {
+    if (token) { try { await logout(token); } catch { /* ignore */ } }
+    clearAuth();
+    router.push("/");
+  }
+
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      // Token lost (e.g. page refresh) — redirect to login
+      router.replace("/");
+      return;
+    }
     getTickets(token)
       .then((res) => setTickets(res.tickets))
       .catch((err: unknown) =>
         setError(err instanceof Error ? err.message : "Failed to load tickets.")
       )
       .finally(() => setLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   return (
@@ -51,15 +65,15 @@ export default function TicketsPage() {
         </div>
 
         <nav style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <a href="/chat" style={{
+          <Link href="/chat" style={{
             display: "flex", alignItems: "center", gap: "8px",
             padding: "8px 10px", borderRadius: "8px",
             fontSize: "13px", color: "var(--muted)",
             textDecoration: "none",
           }}>
             <span>💬</span> Chat
-          </a>
-          <a href="/tickets" style={{
+          </Link>
+          <Link href="/tickets" style={{
             display: "flex", alignItems: "center", gap: "8px",
             padding: "8px 10px", borderRadius: "8px",
             fontSize: "13px", color: "var(--text)",
@@ -67,8 +81,43 @@ export default function TicketsPage() {
             fontWeight: 500,
           }}>
             <span>🎫</span> My Tickets
-          </a>
+          </Link>
         </nav>
+
+        {/* Spacer */}
+        <div style={{ flex: 1 }} />
+
+        {/* User + logout */}
+        <div style={{
+          borderTop: "1px solid var(--border)", paddingTop: "12px",
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{
+              width: "28px", height: "28px", borderRadius: "50%",
+              background: "var(--accent-2)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "12px", fontWeight: 600, color: "var(--accent)",
+            }}>
+              {name?.[0] ?? "?"}
+            </div>
+            <span style={{ fontSize: "12px", color: "var(--muted)", maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {name ?? "Guest"}
+            </span>
+          </div>
+          <button
+            onClick={handleLogout}
+            title="Log out"
+            aria-label="Log out"
+            style={{
+              background: "none", border: "none", cursor: "pointer",
+              color: "var(--muted)", fontSize: "16px", padding: "4px",
+              borderRadius: "6px",
+            }}
+          >
+            ↩
+          </button>
+        </div>
       </aside>
 
       {/* Main */}
@@ -89,6 +138,7 @@ export default function TicketsPage() {
             <p style={{ fontSize: "14px", color: "var(--muted)" }}>Loading…</p>
           )}
 
+
           {error && (
             <p style={{ fontSize: "14px", color: "#c0392b" }}>{error}</p>
           )}
@@ -106,14 +156,14 @@ export default function TicketsPage() {
               <p style={{ fontSize: "13px", color: "var(--muted)", margin: "0 0 20px" }}>
                 Your support tickets will appear here.
               </p>
-              <a href="/chat" style={{
+              <Link href="/chat" style={{
                 display: "inline-block", padding: "8px 20px",
                 background: "var(--accent)", color: "#fff",
                 borderRadius: "10px", fontSize: "13px", fontWeight: 500,
                 textDecoration: "none",
               }}>
                 Start a chat
-              </a>
+              </Link>
             </div>
           )}
 
@@ -173,12 +223,12 @@ export default function TicketsPage() {
 
           {/* Back link */}
           <div style={{ marginTop: "24px" }}>
-            <a href="/chat" style={{
+            <Link href="/chat" style={{
               fontSize: "13px", color: "var(--muted)",
               textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px",
             }}>
               ← Back to chat
-            </a>
+            </Link>
           </div>
         </div>
       </main>

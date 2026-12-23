@@ -1,3 +1,4 @@
+
 # Tasks: Feature 7 — Customer Web Chat
 
 ## Task list

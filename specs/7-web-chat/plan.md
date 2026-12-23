@@ -163,6 +163,7 @@ All functions throw on non-2xx so the caller can show an error message.
 
 **"Log out" (W7b):**
 - Calls `logout(token)`
+- Resets `messages = []` and `chatId = crypto.randomUUID()` before navigating — Next.js App Router caches page components in memory, so without this reset the next customer would see the previous customer's history
 - Clears AuthContext
 - Redirects to `/`
 
@@ -220,6 +221,7 @@ Feature 7 is frontend — no pytest tests. Manual browser testing:
 - **Token lost on page refresh** — Token is in React Context (memory). If the user refreshes, they are logged out. This is expected behaviour (W8a, G18) — do not store in localStorage.
 - **Backend URL hardcoded risk** — All API calls must read from `NEXT_PUBLIC_BACKEND_URL`. Never hardcode `http://localhost:8000` directly in components.
 - **"typing…" stuck** — If `sendMessage` throws, the UI must still re-enable the Send button and hide "typing…". Always use `try/finally` around the API call.
+- **Router cache leaks chat state between users** — Next.js App Router keeps page components alive in memory across client-side navigations. If `messages` and `chatId` are not explicitly reset before logout, the next customer who logs in will see the previous customer's chat history. Fix: reset both in `handleLogout` before calling `clearAuth()` and `router.push("/")`.
 - **W6 phrase must trigger handover** — "I want to talk to a real person" must match one of the `_HUMAN_PHRASES` in `detect_handover`. Confirm the phrase is in the list before wiring the button.
 
 ---
