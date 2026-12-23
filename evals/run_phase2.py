@@ -311,7 +311,17 @@ def main() -> None:
     print("Loading real model, embeddings and Qdrant …")
     model      = get_model()
     embeddings = get_embeddings()
-    qdrant     = get_vector_client()
+    try:
+        qdrant = get_vector_client()
+    except RuntimeError as exc:
+        if "already accessed" in str(exc):
+            print(
+                "\nERROR: The local qdrant_data folder is locked by another process.\n"
+                "       Stop the backend server (Ctrl+C in the uvicorn terminal) and try again.\n"
+                "       Only one process can hold the local Qdrant storage at a time.\n"
+            )
+            sys.exit(1)
+        raise
     customers  = load_customers()
 
     # ── E1: search accuracy ────────────────────────────────────────────────────
