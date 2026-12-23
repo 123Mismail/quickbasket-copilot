@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --canvas:   #FAF9F5;
+  --paper:    #FFFDFB;
+  --surface:  #F3F1EF;
+  --border:   #E0DAD6;
+  --text:     #141413;
+  --muted:    #6B6560;
+  --accent:   #D97757;
+  --accent-2: #EBC9B7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Responsive sidebar — hidden on phones */
+.sidebar { display: flex; }
+@media (max-width: 639px) {
+  .sidebar { display: none; }
+}
+
+/* Mobile top bar — shown only on phones */
+.mobile-topbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+@media (max-width: 639px) {
+  .mobile-topbar { display: flex; }
+}
